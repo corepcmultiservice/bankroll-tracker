@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bankroll Suite – Cloud</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithPopup, signOut, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ╔══════════════════════════════════════════════╗
+// ║  SOSTITUISCI CON I TUOI DATI FIREBASE        ║
+// ╚══════════════════════════════════════════════╝
+const firebaseConfig = {
+  apiKey: "AIzaSyAN05lAcdWgWGv39zPLsk3qr8ZvpwDuNfQ",
+  authDomain: "bankroll-tracker-fa914.firebaseapp.com",
+  projectId: "bankroll-tracker-fa914",
+  storageBucket: "bankroll-tracker-fa914.firebasestorage.app",
+  messagingSenderId: "195700797404",
+  appId: "1:195700797404:web:ad698c8b59b6654bafe919"
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+let currentUser = null;
+
+// ── Salva stato su Firestore ──
+async function saveToCloud(state) {
+  if (!currentUser) return;
+  await setDoc(doc(db, "bankroll", currentUser.uid), { data: JSON.stringify(state) });
+  document.getElementById('cloudStatus').textContent = "☁️ Salvato nel cloud";
+}
+
+// ── Carica stato da Firestore ──
+async function loadFromCloud() {
+  if (!currentUser) return null;
+  const snap = await getDoc(doc(db, "bankroll", currentUser.uid));
+  if (snap.exists()) return JSON.parse(snap.data().data);
+  return null;
+}
+
+// ── Esporta funzioni verso script globale ──
+window.__firebase = { saveToCloud, loadFromCloud };
+
+// ── Auth state ──
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  const btn  = document.getElementById('loginBtn');
+  const info = document.getElementById('userInfo');
+  if (user) {
+    btn.textContent  = 'Logout';
+    btn.onclick      = () => signOut(auth);
+    info.textContent = user.displayName || user.email;
+    const cloud = await loadFromCloud();
+    if (cloud && window.__initApp) window.__initApp(cloud);
+  } else {
+    btn.textContent  = 'Accedi con Google';
+    btn.onclick      = () => signInWithPopup(auth, provider);
+    info.textContent = 'Non connesso';
+    if (window.__initApp) window.__initApp(null);
+  }
+});
+</script>
+<style>
+:root{--bg:#0f1115;--surface:#151923;--surface2:#1b2130;--surface3:#10141c;--border:#2a3142;--text:#e9edf5;--muted:#94a3b8;--primary:#4cc9f0;--primary2:#00b4d8;--success:#7dd36f;--error:#ff7aa2;--warning:#f7b267;--inverse:#091018;--shadow:0 18px 40px rgba(0,0,0,.35)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:Inter,system-ui,sans-serif;background:radial-gradient(circle at top,#172033 0,#0f1115 48%,#090b10 100%);color:var(--text);overflow:hidden}button,input,select{font:inherit}button{border:0;cursor:pointer}
+.app{display:grid;grid-template-columns:290px 1fr;grid-template-rows:auto 1fr;height:100dvh}.sidebar{grid-row:1/-1;padding:22px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));border-right:1px solid var(--border);overflow:auto}.header{grid-column:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--border);background:rgba(15,17,21,.72);backdrop-filter:blur(14px);position:sticky;top:0;z-index:5}.main{grid-column:2;overflow:auto;padding:22px}
+.logo{display:flex;gap:12px;align-items:center;margin-bottom:22px}.logo .mark{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--primary2));display:grid;place-items:center;color:var(--inverse);font-weight:900}.note{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;line-height:1.6;color:var(--muted)}
+.title{font-size:clamp(1.4rem,1rem + 1vw,2rem);font-weight:900;margin:0}.subtitle{margin:4px 0 0;color:var(--muted);font-size:.92rem}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{min-height:44px;padding:0 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-weight:800}.btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary2));color:var(--inverse)}.btn.google{background:#4285f4;color:#fff;border:none}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:16px}.stat{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--border);border-radius:18px;padding:16px}.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.value{margin-top:6px;font-size:1.3rem;font-weight:900}.sub{margin-top:4px;color:var(--muted);font-size:.82rem}
+.content{display:grid;grid-template-columns:400px 1fr;gap:14px;align-items:start}.card{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:16px}.sticky{position:sticky;top:92px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:6px;margin-bottom:10px}.field label{font-size:.9rem;font-weight:800}.field input,.field select{min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface3);padding:0 12px;color:var(--text)}.preview{padding:12px;border-radius:14px;background:var(--surface3);border:1px solid var(--border);color:var(--muted);font-size:.92rem;margin:10px 0}
+.section-title{font-size:1rem;font-weight:900;margin:0}.section-copy{margin:4px 0 0;color:var(--muted);font-size:.88rem}.scroll{overflow:auto;border-radius:16px} table{min-width:1200px;width:100%;border-collapse:collapse} th,td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;vertical-align:top} th{position:sticky;top:0;background:var(--surface);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)} td{font-size:.88rem}
+.tag{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:.68rem;font-weight:900;text-transform:uppercase}.win{background:rgba(125,211,111,.12);color:var(--success)}.loss{background:rgba(255,122,162,.12);color:var(--error)}.open{background:rgba(247,178,103,.12);color:var(--warning)}.pos{color:var(--success);font-weight:900}.neg{color:var(--error);font-weight:900}.zero{color:var(--muted)}.row-actions{display:flex;gap:6px}.mini{min-height:32px;padding:0 10px;border-radius:10px;background:var(--surface3);border:1px solid var(--border);font-size:.72rem;font-weight:900}.empty{padding:20px;text-align:center;color:var(--muted);background:var(--surface3);border-radius:14px;border:1px dashed var(--border)} canvas{width:100%!important;height:240px!important}
+.ev-item{display:grid;grid-template-columns:60px 1fr auto;gap:8px;align-items:center;background:var(--surface3);border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-top:6px}.ev-del{cursor:pointer;color:var(--error);font-weight:900;font-size:.85rem}
+.cloud-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface3);border:1px solid var(--border);margin-bottom:14px}#cloudStatus{font-size:.85rem;color:var(--muted)}#userInfo{font-size:.85rem;color:var(--primary);font-weight:800}
+@media(max-width:1100px){.app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}.sidebar{grid-row:auto;border-right:0;border-bottom:1px solid var(--border)}.header,.main{grid-column:auto}.content{grid-template-columns:1fr 1fr}.sticky{position:static}}@media(max-width:760px){body{overflow:auto}.app{display:block}.header,.sidebar,.main{padding:16px;overflow:visible}.stats,.content,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><div class="mark">☁</div><div><strong>Bankroll Cloud</strong><span style="color:var(--muted);font-size:.85rem">Sync Google + Firebase</span></div></div>
+    <div class="note">
+      <strong style="color:var(--text)">Come usare:</strong><br>
+      1️⃣ Clicca <em>Accedi con Google</em><br>
+      2️⃣ I tuoi dati vengono caricati dal cloud<br>
+      3️⃣ Ogni salvataggio va automaticamente su Firebase<br>
+      4️⃣ Da qualsiasi dispositivo, stessi dati<br><br>
+      <strong style="color:var(--text)">Nota:</strong> devi inserire i tuoi dati Firebase nel file <code>index.html</code> prima di caricare su GitHub.
+    </div>
+  </aside>
+  <header class="header">
+    <div><h1 class="title">Bankroll Suite Cloud</h1><p class="subtitle">Dati sincronizzati su tutti i dispositivi via Firebase.</p></div>
+    <div class="actions">
+      <span id="userInfo" style="font-size:.85rem;color:var(--primary)">Non connesso</span>
+      <button class="btn google" id="loginBtn">Accedi con Google</button>
+      <button class="btn" id="exportCsv">CSV</button>
+      <button class="btn" id="exportJson">JSON</button>
+      <button class="btn" id="resetBtn">Reset</button>
+    </div>
+  </header>
+  <main class="main">
+    <div class="cloud-bar"><span>☁️ Stato cloud:</span><span id="cloudStatus">In attesa di login…</span></div>
+    <section class="stats"><div class="stat"><div class="label">Saldo iniziale</div><div class="value" id="sInitial">€0,00</div></div><div class="stat"><div class="label">Saldo corrente</div><div class="value" id="sCurrent">€0,00</div></div><div class="stat"><div class="label">Profitto netto</div><div class="value" id="sProfit">€0,00</div><div class="sub" id="sRoi">ROI 0%</div></div><div class="stat"><div class="label">Win rate</div><div class="value" id="sWinRate">0%</div></div><div class="stat"><div class="label">Streak</div><div class="value" id="sStreak">0</div></div><div class="stat"><div class="label">Giocate</div><div class="value" id="sBets">0</div><div class="sub" id="sCount">0a · 0v · 0p</div></div></section>
+    <section class="content">
+      <div class="card sticky">
+        <h2 class="section-title">Inserisci giocata</h2><p class="section-copy">Ogni salvataggio viene sincronizzato nel cloud.</p>
+        <div class="grid2"><div class="field"><label>Saldo iniziale</label><input id="initialBalance" type="number" min="0" step="0.01" placeholder="100"></div><div class="field"><label>Tipo</label><select id="betType"><option value="singola">Singola</option><option value="multipla">Multipla</option><option value="live">Live</option></select></div></div>
+        <div class="grid2"><div class="field"><label>Bookmaker</label><select id="betBook"><option>Sisal</option><option>Betflag</option><option>Snai</option><option>Planetwin</option><option>Bet365</option><option>Altro</option></select></div><div class="field"><label>Esito</label><select id="betResult"><option value="open">Aperta</option><option value="win">Vinta</option><option value="loss">Persa</option></select></div></div>
+        <div class="field"><label>Nome giocata</label><input id="betName" type="text" placeholder="Multipla bilanciata 24/05"></div>
+        <div class="field"><label>Data</label><input id="betDate" type="date"></div>
+        <div class="field">
+          <label>Orari eventi <small style="color:var(--muted)">(uno per evento)</small></label>
+          <div class="grid2"><input id="evTime" type="time"><input id="evName" type="text" placeholder="Es. Milan – Cagliari"></div>
+          <button class="btn" id="addEvent" style="margin-top:8px;min-height:38px">+ Aggiungi evento</button>
+          <div id="eventsList"></div>
+        </div>
+        <div class="grid2"><div class="field"><label>Puntata (€)</label><input id="betStake" type="number" min="0.01" step="0.01" placeholder="5"></div><div class="field"><label>Quota totale</label><input id="betOdds" type="number" min="1" step="0.01" placeholder="4.33"></div></div>
+        <div class="grid2"><div class="field"><label>Importo vinto (€)</label><input id="betWinnings" type="number" min="0" step="0.01" placeholder="21.65"></div><div class="field"><label>Rischio</label><select id="betRisk"><option value="basso">Basso</option><option value="medio">Medio</option><option value="alto">Alto</option></select></div></div>
+        <div class="field"><label>Note</label><input id="betNotes" type="text" placeholder="Note libere…"></div>
+        <div class="preview" id="previewBox">Anteprima: —</div>
+        <div class="actions"><button class="btn primary" id="saveBet">Salva e sincronizza ☁️</button><button class="btn" id="fillExample">Esempio</button></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="section-title">Andamento bankroll</h2><span class="mini" id="chartHint">Nessun dato</span></div><canvas id="chart"></canvas></div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 class="section-title">Storico</h2><span class="mini" id="updatedAt">—</span></div>
+          <div class="grid2" style="margin-bottom:10px"><div class="field" style="margin:0"><label>Filtro esito</label><select id="filterStatus"><option value="all">Tutte</option><option value="open">Aperte</option><option value="win">Vinte</option><option value="loss">Perse</option></select></div><div class="field" style="margin:0"><label>Filtro tipo</label><select id="filterType"><option value="all">Tutte</option><option value="singola">Singole</option><option value="multipla">Multiple</option><option value="live">Live</option></select></div></div>
+          <div class="field" style="margin-bottom:10px"><label>Filtro bookmaker</label><select id="filterBook"><option value="all">Tutti</option><option>Sisal</option><option>Betflag</option><option>Snai</option><option>Planetwin</option><option>Bet365</option><option>Altro</option></select></div>
+          <div id="empty" class="empty">Nessuna giocata.</div>
+          <div class="scroll" id="wrap" hidden><table><thead><tr><th>Nome</th><th>Data</th><th>Book</th><th>Tipo</th><th>Stake</th><th>Quota</th><th>Esito</th><th>Vinto</th><th>Profitto</th><th>Post saldo</th><th>Azioni</th></tr></thead><tbody id="tbody"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id), euro=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}), f2=new Intl.NumberFormat('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+let state={initialBalance:0,bets:[]}, chart, tempEvents=[];
+const money=v=>euro.format(Number(v||0)), esc=s=>String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])), lab=r=>r==='win'?'Vinta':r==='loss'?'Persa':'Aperta', profit=b=>b.result==='win'?Number(b.winnings||0)-Number(b.stake||0):b.result==='loss'?-Number(b.stake||0):0, winAmt=b=>b.result!=='win'?0:(Number(b.winnings||0)||Number(b.stake||0)*Number(b.odds||0));
+function closed(){return state.bets.filter(b=>b.result!=='open')} function filt(){return state.bets.filter(b=>($('filterStatus').value==='all'||b.result===$('filterStatus').value)&&($('filterType').value==='all'||b.type===$('filterType').value)&&($('filterBook').value==='all'||b.book===$('filterBook').value))} function post(i){let bal=Number(state.initialBalance||0),arr=state.bets.slice().reverse().filter(b=>b.result!=='open');for(let k=0;k<arr.length;k++){bal+=profit(arr[k]);if(k===i)return bal}return bal}
+function streak(){const c=state.bets.slice().reverse().filter(b=>b.result!=='open');if(!c.length)return '0';let r=c[0].result,n=1;for(let i=1;i<c.length;i++){if(c[i].result===r)n++;else break}return (r==='win'?'+':'-')+n}
+function stats(){const c=closed(),w=state.bets.filter(b=>b.result==='win'),l=state.bets.filter(b=>b.result==='loss'),o=state.bets.filter(b=>b.result==='open'),st=state.bets.reduce((s,b)=>s+Number(b.stake||0),0),net=c.reduce((s,b)=>s+profit(b),0),cur=Number(state.initialBalance||0)+net,roi=st?net/st*100:0,wr=(w.length+l.length)?w.length/(w.length+l.length)*100:0;$('sInitial').textContent=money(state.initialBalance);$('sCurrent').textContent=money(cur);$('sProfit').textContent=money(net);$('sProfit').className='value '+(net>0?'pos':net<0?'neg':'zero');$('sRoi').textContent=`ROI ${f2.format(roi)}%`;$('sWinRate').textContent=`${f2.format(wr)}%`;$('sStreak').textContent=streak();$('sBets').textContent=state.bets.length;$('sCount').textContent=`${o.length}a · ${w.length}v · ${l.length}p`;$('chartHint').textContent=c.length?`${c.length} chiuse`:'Nessun dato';$('updatedAt').textContent=state.bets.length?`Agg. ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`:'—'}
+function render(){stats();const list=filt();$('empty').hidden=list.length>0;$('wrap').hidden=list.length===0;$('tbody').innerHTML=list.map(b=>{const pr=profit(b),pb=post(state.bets.indexOf(b)),evs=b.events||[];return `<tr><td><strong>${esc(b.name)}</strong>${evs.length?'<br><small style="color:var(--primary)">'+evs.map(e=>e.time+' '+esc(e.name)).join(' · ')+'</small>':''}</td><td>${b.date||'—'}</td><td>${b.book||'—'}</td><td>${b.type}</td><td>${money(b.stake)}</td><td>${b.odds?f2.format(b.odds):'—'}</td><td><span class="tag ${b.result}">${lab(b.result)}</span></td><td>${b.result==='open'?'—':money(winAmt(b))}</td><td class="${pr>0?'pos':pr<0?'neg':'zero'}">${b.result==='open'?'—':money(pr)}</td><td>${b.result==='open'?'—':money(pb)}</td><td><div class="row-actions"><button class="mini" onclick="dup(${state.bets.indexOf(b)})">Dup</button><button class="mini" onclick="edit(${state.bets.indexOf(b)})">Mod</button><button class="mini" onclick="del(${state.bets.indexOf(b)})">Del</button></div></td></tr>`}).join('');draw();preview()}
+function draw(){const labels=['Inizio'],data=[Number(state.initialBalance||0)];let bal=Number(state.initialBalance||0);state.bets.slice().reverse().forEach(b=>{if(b.result!=='open'){bal+=profit(b);labels.push(b.name);data.push(bal)}});const ctx=$('chart').getContext('2d');if(chart)chart.destroy();chart=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,borderColor:'#4cc9f0',backgroundColor:'rgba(76,201,240,.15)',fill:true,tension:.35,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{color:'#94a3b8',callback:v=>money(v)},grid:{color:'rgba(255,255,255,.06)'}},x:{ticks:{color:'#94a3b8'},grid:{display:false}}}}})}
+function renderEvList(){$('eventsList').innerHTML=tempEvents.map((e,i)=>`<div class="ev-item"><span style="color:var(--primary);font-weight:900">${e.time||'?'}</span><span>${esc(e.name)}</span><span class="ev-del" onclick="rmEv(${i})">✕</span></div>`).join('')}
+window.rmEv=i=>{tempEvents.splice(i,1);renderEvList()}
+$('addEvent').onclick=()=>{const t=$('evTime').value,n=$('evName').value.trim();if(!n){alert('Inserisci nome evento');return}tempEvents.push({time:t,name:n});$('evTime').value='';$('evName').value='';renderEvList()}
+function read(){state.initialBalance=Number($('initialBalance').value||0);const stake=Number($('betStake').value||0),odds=Number($('betOdds').value||0),res=$('betResult').value;return{name:$('betName').value.trim(),date:$('betDate').value,book:$('betBook').value,type:$('betType').value,result:res,stake,odds,winnings:res==='win'?(Number($('betWinnings').value||0)||stake*odds):0,risk:$('betRisk').value,notes:$('betNotes').value.trim(),events:[...tempEvents]}}
+function preview(){const b=read();if(!b.name||!(b.stake>0)){$('previewBox').textContent='Anteprima: —';return}const pr=b.result==='win'?(winAmt(b)-b.stake):(b.result==='loss'?-b.stake:0);$('previewBox').textContent=`Anteprima: ${money(pr)} · saldo ${money(Number(state.initialBalance||0)+pr)} · ${tempEvents.length} eventi`}
+async function save(){const b=read();if(!b.name||!(b.stake>0)){alert('Nome e puntata obbligatori');return}state.bets.unshift(b);tempEvents=[];renderEvList();clear();render();$('cloudStatus').textContent='☁️ Salvataggio…';if(window.__firebase)await window.__firebase.saveToCloud(state);else{localStorage.setItem('bankrollCloud',JSON.stringify(state));$('cloudStatus').textContent='💾 Salvato localmente (login richiesto per cloud)'}}
+function clear(){['betName','betDate','betStake','betOdds','betWinnings','betNotes'].forEach(id=>$(id).value='');$('betType').value='singola';$('betResult').value='open';$('betBook').value='Sisal';$('betRisk').value='basso'}
+window.edit=i=>{const b=state.bets[i];$('betName').value=b.name;$('betDate').value=b.date;$('betBook').value=b.book||'Sisal';$('betType').value=b.type;$('betResult').value=b.result;$('betStake').value=b.stake;$('betOdds').value=b.odds;$('betWinnings').value=b.winnings||'';$('betRisk').value=b.risk||'basso';$('betNotes').value=b.notes||'';tempEvents=b.events?[...b.events]:[];renderEvList();state.bets.splice(i,1);render();scrollTo({top:0,behavior:'smooth'})};
+window.dup=i=>{const b=state.bets[i];$('betName').value=b.name;$('betDate').value=b.date;$('betBook').value=b.book||'Sisal';$('betType').value=b.type;$('betResult').value=b.result;$('betStake').value=b.stake;$('betOdds').value=b.odds;$('betWinnings').value=b.winnings||'';$('betRisk').value=b.risk||'basso';$('betNotes').value=b.notes||'';tempEvents=b.events?[...b.events]:[];renderEvList();scrollTo({top:0,behavior:'smooth'})};
+window.del=i=>{if(confirm('Eliminare?')){state.bets.splice(i,1);render();if(window.__firebase)window.__firebase.saveToCloud(state)}};
+$('saveBet').onclick=save;
+$('initialBalance').oninput=()=>{state.initialBalance=Number($('initialBalance').value||0);render()};
+['betName','betDate','betBook','betType','betResult','betStake','betOdds','betWinnings','betRisk','betNotes','filterStatus','filterType','filterBook'].forEach(id=>$(id).oninput=()=>{preview();render()});
+$('fillExample').onclick=()=>{$('initialBalance').value='100';state.initialBalance=100;$('betBook').value='Sisal';$('betType').value='multipla';$('betResult').value='win';$('betName').value='Multipla bilanciata 24/05';$('betDate').value=new Date().toISOString().slice(0,10);$('betStake').value='5';$('betOdds').value='4.33';$('betWinnings').value='21.65';$('betRisk').value='medio';tempEvents=[{time:'17:00',name:'Man City – Aston Villa'},{time:'18:00',name:'Napoli – Udinese'},{time:'20:45',name:'Milan – Cagliari'}];renderEvList();render()};
+$('resetBtn').onclick=()=>{if(confirm('Azzero tutto?')){state={initialBalance:0,bets:[]};tempEvents=[];$('initialBalance').value='';clear();renderEvList();render();if(window.__firebase)window.__firebase.saveToCloud(state)}};
+$('exportCsv').onclick=()=>{const rows=[['Nome','Data','Book','Tipo','Stake','Quota','Esito','Vinto','Profitto'],...state.bets.map(b=>[b.name,b.date,b.book,b.type,b.stake,b.odds,lab(b.result),winAmt(b),profit(b)])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='bankroll-cloud.csv';a.click()};
+$('exportJson').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='bankroll-cloud.json';a.click()};
+window.__initApp=function(cloud){if(cloud){state=cloud;$('initialBalance').value=state.initialBalance||''}render()};
+render();
+</script>
+</body>
+</html>
